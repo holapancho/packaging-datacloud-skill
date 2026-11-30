@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - 2026-11-30
+
+### Added
+
+- `references/deploy-kit-components.md`: new section *One kit at a time — no parallel same-kit Deploy POSTs*. Overlapping `POST …/ssot/data-kits/{sameKit}` requests can race and skip kit↔stream lineage, which leaves orphaned streams (Known Issue W-24259274; release 264.14+ rejects parallel same-kit Deploy). Covers symptoms, the Support workaround, and automation rules: send one POST with every member in `components[]`, or serialize and poll `DataKitDeploymentLog`.
+- `references/undeploy-uninstall-runbook.md`: new blocker section for `DEPENDENCY_EXISTS` on DLO delete. Explains how to diagnose namespaced DMOs and managed `DataSrcDataModelFieldMap` rows (Tooling `DeveloperName` vs Connect `{Namespace}__{DevName}__dlm`), clear the dependency through Connect DELETE or package uninstall, and handle the *"no components are deployed"* bookkeeping mismatch. The checklist gains a matching step.
+- `references/troubleshooting.md`: entries for DLO `DEPENDENCY_EXISTS`, kit Undeploy reporting "no components" while `__dll` rows remain, and missing lineage after a parallel same-kit Deploy.
+
+### Changed
+
+- `SKILL.md`: the reference-table row for `deploy-kit-components.md` flags the no-parallel-Deploy rule, and Critical rules add "Never parallel-Deploy the same kit".
+- README: version-pin example now uses `v1.4.0`, new usage example for undeploy and stream delete failures after a parallel same-kit Deploy.
+
 ## [1.3.0] - 2026-10-03
 
 ### Added

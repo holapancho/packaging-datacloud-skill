@@ -80,7 +80,7 @@ npx skills use holapancho/packaging-datacloud-skill@packaging-datacloud | claude
 Pin to a specific version by pointing at a tag or commit:
 
 ```bash
-npx skills add https://github.com/holapancho/packaging-datacloud-skill/tree/v1.3.0
+npx skills add https://github.com/holapancho/packaging-datacloud-skill/tree/v1.4.0
 ```
 
 ## Usage
@@ -94,6 +94,8 @@ Once installed, the skill activates automatically when your prompt matches its `
 > "What's the SSOT dependency version I should use for this Data Kit package?"
 >
 > "I promoted version 1.0 and now need to add a data stream to the kit — how do I ship that to subscribers?"
+>
+> "Kit Undeploy says no components are deployed, but deleting the data stream fails with `CANNOT_DELETE_ENTITY`. What happened?"
 
 The agent loads `SKILL.md` first, then pulls in the specific reference doc it needs (e.g. `retrieve-workflow.md`, `troubleshooting.md`) instead of loading all 18 references up front.
 

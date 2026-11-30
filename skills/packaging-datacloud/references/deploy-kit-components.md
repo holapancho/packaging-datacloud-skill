@@ -34,6 +34,29 @@ Response: `{ "jobId": "08P..." }` — poll **`DataKitDeploymentLog`** for outcom
 
 **Do not** wrap Connect payloads in Flow `inputs` / `dataKitComponentsInput`. Connect examples: [Connect payload examples](#connect-payload-examples). Full type list: [deploy-data-kit-payloads](https://developer.salesforce.com/docs/data/connectapi/guide/deploy-data-kit-payloads.html).
 
+### One kit at a time — no parallel same-kit Deploy POSTs
+
+`components` is an **array** (“Deploy **multiple** components”). That does **not** mean “fire N parallel `POST …/ssot/data-kits/{sameKit}` jobs.”
+
+Independent members (e.g. several CRM `DataStreamBundle`s with no data dependency on each other) still belong to **one kit**. The platform is supposed to **enqueue** them under that kit’s deploy / publishing sequence and create **lineage** (kit ↔ runtime stream) as each finishes. Overlapping Deploy requests for the **same kit** can race, fail lineage creation (duplicate-name class of errors), and leave streams that look deployed but are **not kit-owned**.
+
+| Symptom | Typical cause |
+|---------|----------------|
+| Kit Undeploy: *Currently no components are deployed from this Data Kit in the selected Data Space* (or Successful Undeploy that leaves Homes **ACTIVE**) | Missing lineage — kit does not recognize the streams |
+| Stream `DELETE`: `CANNOT_DELETE_ENTITY: Unable to perform delete operation` | Same; stream locked / not deletable as a normal kit member |
+| Tooling extras (`…Home1`, template `…_1`) alongside a live stream | Often from the same race / redeploy collision |
+
+**Known Issue:** W-24259274 (Data Kit undeploy / stream delete when lineage was not created). Platform hardening: reject parallel deploys of the same kit (release **264.14**+); further lineage redesign TBD. Workaround: Salesforce Support removes the Data Kit lock, then delete streams in the Data Streams UI.
+
+**Automation rules (Connect or custom UI):**
+
+1. **Preferred:** one `POST` with **all** intended members in `components[]` — let the kit job enqueue / process in deploy order (members need not depend on each other).
+2. **Alternative:** serialize — one component (or one POST) → poll `DataKitDeploymentLog` terminal → next. Never start a second Deploy against the same kit while one is in progress.
+3. **Legacy Flow** `sfdatakit__DeployDataKitComponents` takes a collection and **waits per component** — same “enqueue, don’t fan-out” idea.
+4. After **264.14**, parallel same-kit Deploy requests are **rejected** — bulk UIs that fan-out will break unless they use (1) or (2).
+
+Docs: [Deploy data kit components (Connect)](https://developer.salesforce.com/docs/data/connectapi/references/spec#tag/Data-Kits/paths/~1ssot~1data-kits~1%7BdataKitDevName%7D/post) · [Supported payloads](https://developer.salesforce.com/docs/data/connectapi/guide/deploy-data-kit-payloads.html) · [Deploy via Flow](https://developer.salesforce.com/docs/data/data-cloud-dev/guide/dc-deploy_data_kit_components.html). Spec YAML URL on the reference site may 404; use the rendered reference / payload guide.
+
 ## Managed 2GP subscriber naming (critical)
 
 After a **managed package** install, kit member names in the **subscriber org** are **namespace-qualified**. Git/source metadata stays **unqualified** — do **not** add the namespace prefix to retrieved files or rebuild the package for deploy naming.
