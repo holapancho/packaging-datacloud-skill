@@ -99,11 +99,29 @@ Success criteria: Data Kit package uninstalled + kit definition gone + transform
 
 Full detail: [undeploy-uninstall-runbook.md](undeploy-uninstall-runbook.md).
 
+## DLO delete: `DEPENDENCY_EXISTS` (or delete gacks after maps cleared)
+
+Often **DMOs + managed `DataSrcDataModelFieldMap`**, not only transforms. Use Connect with `{Namespace}__{DevName}__dlm` (Tooling `DeveloperName` is unprefixed). Managed maps cannot be Tooling-deleted — uninstall the kit package after streams/ghosts are cleared, then retry the lake; leftover `__dll` + `INTERNAL_ERROR` → locked orphan.
+
+Full detail: [undeploy-uninstall-runbook.md](undeploy-uninstall-runbook.md) § `DEPENDENCY_EXISTS`.
+
 ## Undeploy: transform dependency on DLO
 
 > Undeploying of component `…` of type `DataLakeObject` failed … Dependencies are: `SomeTransform`
 
 Undeploy the **transform** first (try kit member name, runtime name, and `Namespace__` variants), then the DLO. Undeploying a `*_Definition` alone may leave the transform active.
+
+## Kit Undeploy: “no components are deployed” but `__dll` still listed
+
+Common after a failed **DataStreamBundle** Undeploy. Inventory via Tooling/Connect + `DataKitDeploymentLog`; finish cleanup with stream DELETE / ghost `DataStreamDefinition` / package uninstall. See [undeploy-uninstall-runbook.md](undeploy-uninstall-runbook.md).
+
+## Kit Undeploy / stream DELETE after parallel same-kit Deploy (missing lineage)
+
+**Symptoms:** Undeploy says *no components are deployed…* (or logs Successful while Connect Homes stay **ACTIVE**); `DELETE …/data-streams/…` returns `CANNOT_DELETE_ENTITY`. Often after many `POST …/ssot/data-kits/{sameKit}` within seconds (bulk automation).
+
+**Cause:** Race on same-kit Deploy — lineage kit↔stream never created; kit does not own the runtime stream. Independent CRM bundles still need **one** kit enqueue (multi-`components` POST or serialize), not parallel POSTs. **KI W-24259274**; parallel same-kit Deploy rejected in **264.14**+.
+
+**Fix:** Support unlock → delete streams in UI. Automation: [deploy-kit-components.md](deploy-kit-components.md) § *One kit at a time*.
 
 ## DataStreamBundle Undeploy: `Unable to get Data Streams for bundle`
 

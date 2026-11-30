@@ -43,7 +43,7 @@ Workflow for **Standard** data kits in **managed 2GP** packages (Data Cloud / Da
 | Kit definition flags & sequence | [kit-definition-metadata.md](references/kit-definition-metadata.md) |
 | KQ cleanup, sequence, SSOT traps | [packaging-oddities.md](references/packaging-oddities.md) |
 | Official considerations / common issues | [data-kit-considerations.md](references/data-kit-considerations.md) — KB 003960830 |
-| Post-install deploy (Connect payloads + naming) | [deploy-kit-components.md](references/deploy-kit-components.md) — Connect preferred; Flow legacy |
+| Post-install deploy (Connect payloads + naming) | [deploy-kit-components.md](references/deploy-kit-components.md) — Connect preferred; Flow legacy; **no parallel same-kit Deploy** (lineage / W-24259274) |
 | Post-install runbook (operator steps) | [post-install-deploy-runbook.md](references/post-install-deploy-runbook.md) — sequence, lake checks, transform run, checklist |
 | Undeploy / uninstall (generic) | [undeploy-uninstall-runbook.md](references/undeploy-uninstall-runbook.md) — reverse sequence; Currency Connection before `StaticCurrencyRatesTransform_*` |
 | Transform → DMO → search data cascade | [catalog-search-data-cascade.md](references/catalog-search-data-cascade.md) — generic; deploy vs run; manual full-run + search redeploy |
@@ -64,6 +64,7 @@ Workflow for **Standard** data kits in **managed 2GP** packages (Data Cloud / Da
 - **After a promoted version:** add or modify in the kit, create the next version on that ancestor, **upgrade**, then **redeploy the same kit**. Do not undeploy first. Dropping a member from the kit does not delete runtime. Deleting Data 360 metadata files from a released package is expected to fail version creation — [promoted-version-changes.md](references/promoted-version-changes.md)
 - **Undeploy before uninstall** only; **Currency Connection** off before `StaticCurrencyRatesTransform_*` (KB [002774314](https://help.salesforce.com/s/articleView?id=002774314&type=1)) — more undeploy traps: [undeploy-uninstall-runbook.md](references/undeploy-uninstall-runbook.md)
 - A package can contain **one or more** Standard data kits. Deploy each kit on its own. Keep them in the Data Cloud-only package directory
+- **Never parallel-Deploy the same kit:** one `POST` with `components[]` (or serialize + poll). Independent CRM bundles still share kit enqueue/lineage — parallel same-kit jobs can orphan streams (`CANNOT_DELETE_ENTITY` / undeploy “no components”). KI W-24259274; 264.14+ rejects parallel same-kit Deploy — [deploy-kit-components.md](references/deploy-kit-components.md)
 - **Kit ownership ≠ runtime namespace:** unqualified runtime lakes/streams stay kit-owned; never force `Namespace__` on Connect `apiName` ([deploy-kit-components.md](references/deploy-kit-components.md)). Field naming: [dlo-dmo-field-naming.md](references/dlo-dmo-field-naming.md). Retrieved `dataKitType: NONE` / `isDeployed: false` is normal ([kit-definition-metadata.md](references/kit-definition-metadata.md)).
 
 ## Official sources

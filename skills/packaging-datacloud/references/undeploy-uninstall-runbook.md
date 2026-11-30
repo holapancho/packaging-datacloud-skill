@@ -73,6 +73,38 @@ UI: Data Cloud → **Data Kits** → Undeploy per component. Prefer per-componen
 
 ---
 
+## Blocker: `DEPENDENCY_EXISTS` on DLO delete (DMOs / field maps)
+
+Connect `DELETE /ssot/data-lake-objects/{Name}__dll` often returns **`DEPENDENCY_EXISTS`** (or a follow-on `INTERNAL_ERROR`) when something still maps onto the lake. **Do not assume transforms first** — check DMOs and kit field maps.
+
+### Diagnose
+
+| Check | What to look for |
+|-------|------------------|
+| Tooling `MktDataModelObject` | Custom DMOs whose `DeveloperName` matches the lake (often `ManageableState = installed`, `NamespacePrefix` set) |
+| Connect `GET /ssot/data-model-objects/{Namespace__DevName}__dlm` | Same DMO under the **namespaced** API name |
+| Tooling `DataSrcDataModelFieldMap` | Rows with `TargetObject` = that DMO Id (or DeveloperName containing the kit/lake). Often **managed** → Tooling DELETE returns `CANNOT_DELETE_MANAGED_OBJECT` |
+
+**Namespace trap:** Tooling lists `DeveloperName` **without** the package prefix. Connect needs `{Namespace}__{DeveloperName}__dlm`. Unqualified `__dlm` → `ITEM_NOT_FOUND` even though Tooling shows the row.
+
+### Clear the dependency
+
+1. Prefer Connect `DELETE` on the **namespaced** DMO (`…__dlm`) after dependents (search / transforms) are gone.
+2. If maps/DMOs are managed and Connect DELETE gacks, **uninstall the Data Kit package** after streams/ghosts are cleared — uninstall removes managed DMOs + `DataSrcDataModelFieldMap` even when kit Undeploy claims nothing is deployed.
+3. Retry lake `DELETE`. If it still `INTERNAL_ERROR`, treat as a **locked kit orphan** (below) — not a failed uninstall.
+
+### Related bookkeeping mismatch
+
+Failed **DataStreamBundle** Undeploy (polling exhausted / unable to get streams) can leave kit Undeploy responding:
+
+> Currently no components are deployed from this Data Kit in the selected Data Space
+
+while unmanaged `__dll` rows still exist. Trust `DataKitDeploymentLog` + Tooling/Connect inventory over that message; finish with stream DELETE → ghost `DataStreamDefinition` cleanup → package uninstall → accept leftover lakes if needed.
+
+**Also:** the same Undeploy / `CANNOT_DELETE_ENTITY` pair can mean **missing kit↔stream lineage** after **parallel same-kit Deploy** (independent CRM bundles still need one kit enqueue — not N overlapping POSTs). KI W-24259274; Support unlock then UI delete. Prevention: [deploy-kit-components.md](deploy-kit-components.md) § *One kit at a time*.
+
+---
+
 ## Blocker: Currency platform objects (`StaticCurrencyRates*`)
 
 ### Symptom
@@ -194,11 +226,12 @@ Leftover **platform** Currency lakes and locked kit-orphan DLOs can remain after
 ```markdown
 - [ ] Read `deploymentOrder`; plan reverse list
 - [ ] Undeploy transforms **before** DLOs they reference (trust dependency errors over sequence)
+- [ ] If DLO `DEPENDENCY_EXISTS`: check namespaced DMOs + managed `DataSrcDataModelFieldMap` (not only transforms)
 - [ ] If `StaticCurrencyRatesTransform_*`: disable **Currency Connection** (KB 002774314)
 - [ ] Undeploy search / transforms / DLOs via Connect kit undeploy (qualified + unqualified names)
 - [ ] If bundle Undeploy fails: `DELETE /ssot/data-streams/{name}?shouldDeleteDataLakeObject=true`
 - [ ] If DLO delete / uninstall blocked but Connect has no stream: delete Tooling `DataStreamDefinition`
-- [ ] `sf package uninstall` targeted package only
+- [ ] `sf package uninstall` targeted package only (also clears managed maps/DMOs when Undeploy bookkeeping is stuck)
 - [ ] Verify package + kit definition gone; accept leftover locked kit DLOs / `StaticCurrencyRates_*` unless Support cleanup is required
 - [ ] Re-enable Currency Connection if needed
 ```
