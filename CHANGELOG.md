@@ -5,7 +5,7 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.4.0] - 2026-11-30
 
 ### Added
 
@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - `SKILL.md`: the reference-table row for `deploy-kit-components.md` flags the no-parallel-Deploy rule, and Critical rules add "Never parallel-Deploy the same kit".
+- README: version-pin example now uses `v1.4.0`, new usage example for undeploy and stream delete failures after a parallel same-kit Deploy.
 
 ## [1.3.0] - 2026-10-03
 
